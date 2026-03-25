@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LUMIÈRE — Luxury Hotel Booking</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:wght@300;400;500&family=Noto+Sans+Thai:wght@300;400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ===== CSS Custom Properties (ตัวแปรสี) =====
+       กำหนดสีหลักไว้ที่นี่ที่เดียว เพื่อให้เปลี่ยนสีทั้งเว็บได้สะดวก
+       ใช้งานด้วย var(--ชื่อตัวแปร) ในคำสั่ง CSS อื่นๆ */
+        :root {
+            --gold: #C9A96E;
+            /* สีทองหลัก */
+            --gold-light: #E8D5B0;
+            /* สีทองอ่อน (ใช้ตอน hover) */
+            --deep: #0D0D0D;
+            /* สีดำเข้มมาก (พื้นหลังหลัก) */
+            --charcoal: #1A1A1A;
+            /* สีเทาเข้ม */
+            --mid: #2C2C2C;
+            /* สีเทากลาง */
+            --warm-white: #F5F0E8;
+            /* สีขาวอบอุ่น (ข้อความหลัก) */
+            --cream: #FAF7F2;
+            /* สีครีม */
+            --text-muted: #888;
+            /* สีเทาสำหรับข้อความรอง */
+        }
+
+        /* ===== Base Reset & Body =====
+       * = ทุก element, ::before/::after = pseudo-element
+       box-sizing: border-box  → ให้ขนาด padding นับรวมใน width/height
+       margin: 0; padding: 0   → ล้างค่า default ของเบราว์เซอร์ออก */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* scroll-behavior: smooth → เลื่อนหน้าแบบนุ่มนวลเมื่อคลิก anchor link */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--deep);
+            /* พื้นหลังสีดำ */
+            color: var(--warm-white);
+            /* สีข้อความ */
+            font-family: 'Cormorant Garamond', 'Noto Sans Thai', serif;
+            /* ฟอนต์หลัก */
+            overflow-x: hidden;
+            /* ซ่อน scrollbar แนวนอน */
+        }
+
+        /* ===== Noise Texture Overlay =====
+       ::before สร้าง layer พิเศษซ้อนทับหน้าจอทั้งหมด
+       ใช้ SVG inline สร้าง texture แบบ grain/noise เพื่อให้ภาพดูมีมิติ
+       position: fixed + inset: 0 → ยึดเต็มหน้าจอตลอดเวลา
+       pointer-events: none      → เมาส์ทะลุผ่านได้ ไม่บังการคลิก
+       z-index: 9999             → อยู่บนสุดทุก element */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.4;
+        }
+
+        /* ===== Navigation Bar =====
+       position: fixed → แถบเมนูลอยอยู่ด้านบนเสมอแม้ scroll
+       z-index: 100    → อยู่เหนือเนื้อหาอื่น (แต่ต่ำกว่า noise overlay)
+       linear-gradient → ทำ gradient สีดำจากบนลงล่าง ให้ค่อยๆ จางหาย
+       backdrop-filter: blur → เบลอสิ่งที่อยู่หลัง nav (glass effect) */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            /* จัดวาง logo + links + cta ในแนวนอน */
+            align-items: center;
+            /* จัดกลางในแนวตั้ง */
+            justify-content: space-between;
+            /* กระจายซ้าย-กลาง-ขวา */
+            padding: 1.5rem 4rem;
+            background: linear-gradient(to bottom, rgba(13, 13, 13, 0.95), transparent);
+            backdrop-filter: blur(4px);
+        }
+
+        /* โลโก้ชื่อโรงแรม */
+        .nav-logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            letter-spacing: 0.3em;
+            color: var(--gold);
+            text-transform: uppercase;
+        }
+
+        .nav-logo span {
+            font-style: italic;
+            color: var(--warm-white);
+        }
+
+        /* ตัวอักษรเอียงสีขาว */
+        /* รายการเมนู */
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+        }
+
+        /* ลิงก์แต่ละรายการ: transition ทำให้สีเปลี่ยนแบบนุ่มนวล */
+        .nav-links a {
+            color: var(--warm-white);
+            text-decoration: none;
+            font-size: 0.85rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            opacity: 0.75;
+            transition: opacity 0.3s, color 0.3s;
+        }
+
+        .nav-links a:hover {
+            opacity: 1;
+            color: var(--gold);
+        }
+
+        /* hover → สว่างขึ้น + เปลี่ยนสีทอง */
+        /* ปุ่ม CTA มุมขวา (กรอบทอง, พื้นใส) */
+        .nav-cta {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 0.6rem 1.8rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-cta:hover {
+            background: var(--gold);
+            color: var(--deep);
+        }
+
+        /* hover → เติมสีทองเต็ม */
+        .hero {
+            position: relative;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(13, 13, 13, 0.85) 0%, rgba(13, 13, 13, 0.4) 60%, rgba(13, 13, 13, 0.7) 100%), linear-gradient(to bottom right, #1a120a, #0d1a1a, #0d0d1a);
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+        }
+
+        .orb-1 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, #C9A96E, transparent);
+            top: -200px;
+            right: -100px;
+            animation: drift 12s ease-in-out infinite alternate;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #4a8080, transparent);
+            bottom: -100px;
+            left: 10%;
+            animation: drift 16s ease-in-out infinite alternate-reverse;
+        }
+
+        /* @keyframes drift → animation ลูก orb: เคลื่อนที่และขยายตัวช้าๆ สลับไปกลับ */
+        @keyframes drift {
+            from {
+                transform: translate(0, 0) scale(1);
+            }
+
+            to {
+                transform: translate(30px, 20px) scale(1.05);
+            }
+        }
+
+        /* hero-content: animation: fadeUp → ข้อความค่อยๆ ลอยขึ้นพร้อม fade in ตอนโหลดหน้า */
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            padding: 0 4rem;
+            max-width: 700px;
+            animation: fadeUp 1.2s ease forwards;
+        }
+
+        /* @keyframes fadeUp → เริ่มจาก opacity:0 ย้ายจากล่างขึ้น 40px → opacity:1 ตำแหน่งปกติ */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .hero-label::before {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 1px;
+            background: var(--gold);
+        }
+
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(3rem, 6vw, 5.5rem);
+            line-height: 1.1;
+            font-weight: 400;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-title em {
+            font-style: italic;
+            color: var(--gold);
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            font-weight: 300;
+            line-height: 1.8;
+            color: rgba(245, 240, 232, 0.7);
+            margin-bottom: 2.5rem;
+            max-width: 450px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: var(--gold);
+            color: var(--deep);
+            border: none;
+            padding: 1rem 2.5rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1rem;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary:hover {
+            background: var(--gold-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(201, 169, 110, 0.3);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--warm-white);
+            border: 1px solid rgba(245, 240, 232, 0.3);
+            padding: 1rem 2.5rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1rem;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        /* ลูกศรเลื่อนดู: วางตรงกลางล่างสุด hero + เด้งขึ้นลงวนซ้ำ */
+        .scroll-hint {
+            position: absolute;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            animation: bounce 2s ease infinite;
+            z-index: 2;
+        }
+
+        /* ::after สร้างเส้นตั้งสีทองค่อยๆ จางลงด้านล่าง */
+        .scroll-hint::after {
+            content: '';
+            display: block;
+            width: 1px;
+            height: 40px;
+            background: linear-gradient(to bottom, var(--gold), transparent);
+        }
+
+        /* @keyframes bounce → เด้งลง 6px แล้วกลับขึ้น วนซ้ำทุก 2 วินาที */
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0);
+            }
+
+            50% {
+                transform: translateX(-50%) translateY(6px);
+            }
+        }
+
+        /* แถบสถิติสีทอง: ใช้ CSS Grid แบ่งเป็น 4 คอลัมน์เท่าๆ กัน */
+        .stats-bar {
+            background: var(--gold);
+            padding: 1.2rem 4rem;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            color: var(--deep);
+        }
+
+        .stat-number {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+
+        .booking-section {
+            background: var(--charcoal);
+            padding: 5rem 4rem;
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 3.5rem;
+        }
+
+        .section-tag {
+            font-size: 0.72rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--gold);
+            display: block;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 400;
+        }
+
+        .section-title em {
+            font-style: italic;
+            color: var(--gold);
+        }
+
+        .divider {
+            width: 60px;
+            height: 1px;
+            background: var(--gold);
+            margin: 1.2rem auto 0;
+        }
+
+        .booking-card {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--mid);
+            border: 1px solid rgba(201, 169, 110, 0.15);
+            padding: 3rem;
+            position: relative;
+        }
+
+        .booking-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(to right, transparent, var(--gold), transparent);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 0.72rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+
+        .form-group input,
+        .form-group select {
+            background: var(--charcoal);
+            border: 1px solid rgba(201, 169, 110, 0.2);
+            color: var(--warm-white);
+            padding: 0.9rem 1.2rem;
+            font-family: 'Cormorant Garamond', 'Noto Sans Thai', serif;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: var(--gold);
+        }
+
+        .form-group input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-group select option {
+            background: var(--charcoal);
+        }
+
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper::after {
+            content: '\25BE';
+            position: absolute;
+            right: 1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gold);
+            pointer-events: none;
+        }
+
+        .form-submit {
+            grid-column: 1 / -1;
+            margin-top: 0.5rem;
+        }
+
+        .btn-book {
+            width: 100%;
+            background: var(--gold);
+            color: var(--deep);
+            border: none;
+            padding: 1.2rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+            font-style: italic;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-book:hover {
+            background: var(--gold-light);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(201, 169, 110, 0.35);
+        }
+
+        .rooms-section {
+            padding: 6rem 4rem;
+            background: var(--deep);
+        }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .room-card {
+            background: var(--charcoal);
+            border: 1px solid rgba(201, 169, 110, 0.1);
+            overflow: hidden;
+            transition: transform 0.4s, box-shadow 0.4s;
+            cursor: pointer;
+        }
+
+        .room-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border-color: rgba(201, 169, 110, 0.35);
+        }
+
+        .room-img-placeholder {
+            width: 100%;
+            height: 220px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .room-img-placeholder.r1 {
+            background: linear-gradient(135deg, #1a1209, #2d1f0a, #1a1a0d);
+        }
+
+        .room-img-placeholder.r2 {
+            background: linear-gradient(135deg, #0a1a1a, #0d2020, #091515);
+        }
+
+        .room-img-placeholder.r3 {
+            background: linear-gradient(135deg, #1a1014, #2a1020, #0d0a1a);
+        }
+
+        .room-img-placeholder::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(201, 169, 110, 0.03) 20px, rgba(201, 169, 110, 0.03) 21px);
+        }
+
+        .room-tag-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: var(--gold);
+            color: var(--deep);
+            font-size: 0.65rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            padding: 0.3rem 0.6rem;
+            border-radius: 2px;
+        }
+
+        .room-room-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            opacity: 0.15;
+        }
+
+        .room-info {
+            padding: 1.5rem;
+        }
+
+        .room-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2rem;
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+        }
+
+        .room-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 1rem;
+        }
+
+        .room-amenities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .amenity {
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+            color: var(--gold);
+            border: 1px solid rgba(201, 169, 110, 0.3);
+            padding: 0.2rem 0.6rem;
+        }
+
+        .room-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(245, 240, 232, 0.08);
+        }
+
+        .room-price {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .price-amount {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.4rem;
+            color: var(--gold);
+        }
+
+        .price-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.1em;
+        }
+
+        .btn-room {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 0.5rem 1.2rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-room:hover {
+            background: var(--gold);
+            color: var(--deep);
+        }
+
+        /* ===== Amenities Section =====
+       repeat(4, 1fr) = แบ่ง 4 คอลัมน์เท่ากัน */
+        .amenities-section {
+            background: var(--charcoal);
+            padding: 6rem 4rem;
+        }
+
+        .amenities-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* border เบาๆ hover เปลี่ยน opacity/background นุ่มนวล */
+        .amenity-item {
+            text-align: center;
+            padding: 2rem 1rem;
+            border: 1px solid rgba(201, 169, 110, 0.08);
+            transition: all 0.3s;
+        }
+
+        .amenity-item:hover {
+            border-color: rgba(201, 169, 110, 0.3);
+            background: rgba(201, 169, 110, 0.03);
+        }
+
+        .amenity-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        /* emoji icon */
+        .amenity-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .amenity-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* ===== Testimonials Section ===== */
+        .testimonials-section {
+            padding: 6rem 4rem;
+            background: var(--deep);
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .testimonial-card {
+            background: var(--charcoal);
+            border: 1px solid rgba(201, 169, 110, 0.1);
+            padding: 2rem;
+            position: relative;
+        }
+
+        /* content:'\201C' = Unicode ของ " (ใช้เป็นเดคอร์เชิงศิลป์) */
+        .testimonial-card::before {
+            content: '\201C';
+            font-family: 'Playfair Display', serif;
+            font-size: 5rem;
+            color: var(--gold);
+            opacity: 0.15;
+            position: absolute;
+            top: -0.5rem;
+            left: 1.2rem;
+            line-height: 1;
+        }
+
+        .testimonial-text {
+            font-size: 0.95rem;
+            line-height: 1.8;
+            color: rgba(245, 240, 232, 0.8);
+            margin-bottom: 1.5rem;
+            font-style: italic;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        /* รูปโปรไฟล์วงกลม บรรจุอักษรย่อชื่อ */
+        .author-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Playfair Display', serif;
+            font-size: 1rem;
+            color: var(--deep);
+        }
+
+        .author-name {
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.2rem;
+        }
+
+        .author-origin {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .stars {
+            color: var(--gold);
+            font-size: 0.8rem;
+            margin-bottom: 1rem;
+        }
+
+        /* ดาวสีทอง */
+        /* ===== Footer =====
+       grid-template-columns: 2fr 1fr 1fr 1fr = คอลัมน์ซ้ายกว้างกว่า 2 เท่า */
+        footer {
+            background: #080808;
+            border-top: 1px solid rgba(201, 169, 110, 0.15);
+            padding: 4rem;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 3rem;
+            max-width: 1100px;
+            margin: 0 auto 3rem;
+        }
+
+        .footer-brand .brand-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            letter-spacing: 0.2em;
+            color: var(--gold);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        .footer-brand p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+            max-width: 260px;
+        }
+
+        .footer-col h4 {
+            font-size: 0.72rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 1.2rem;
+        }
+
+        .footer-col ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .footer-col ul li a {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-col ul li a:hover {
+            color: var(--gold);
+        }
+
+        /* hover เปลี่ยนสีทอง */
+        /* บรรทัดล่างสุด footer: copyright + นโยบาย */
+        .footer-bottom {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(245, 240, 232, 0.05);
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* ===== Modal (กล่อง Pop-up) =====
+       ซ่อนอยู่ก่อน: opacity:0 + pointer-events:none
+       JS เพิ่ม class .active เพื่อแสดง + รับ event */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* เมื่อเปิด: แสดงพร้อมรับคลิก */
+        /* modal เลื่อนขึ้นมาจากล่าง 20px เมื่อเปิด */
+        .modal {
+            background: var(--charcoal);
+            border: 1px solid rgba(201, 169, 110, 0.25);
+            padding: 3rem;
+            max-width: 480px;
+            width: 90%;
+            position: relative;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        /* ย้ายขึ้นสู่ตำแหน่งปกติ */
+        .modal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(to right, transparent, var(--gold), transparent);
+        }
+
+        .modal h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+        }
+
+        .modal h2 em {
+            font-style: italic;
+            color: var(--gold);
+        }
+
+        .modal p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            line-height: 1.7;
+        }
+
+        /* ปุ่มปิด modal มุมบนขวา */
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .modal-close:hover {
+            color: var(--gold);
+        }
+
+        .modal-success {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        /* สถานะสำเร็จใน modal */
+        .success-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .modal-success h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            color: var(--gold);
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-success p {
+            margin-bottom: 0;
+        }
+
+        /* ===== Responsive Design =====
+       @media (max-width: 900px) ใช้สไตล์นี้ถ้าหน้าจอแคบ <= 900px
+       ปรับ layout ให้รองรับ tablet และ mobile */
+        @media (max-width: 900px) {
+            nav {
+                padding: 1.2rem 1.5rem;
+            }
+
+            /* ลด padding nav */
+            .nav-links {
+                display: none;
+            }
+
+            /* ซ่อนเมนู (hamburger ควรแทน) */
+            .hero-content {
+                padding: 0 1.5rem;
+            }
+
+            /* ลด padding hero */
+            .booking-section,
+            .rooms-section,
+            .amenities-section,
+            .testimonials-section,
+            footer {
+                padding: 3rem 1.5rem;
+            }
+
+            .rooms-grid,
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+            }
+
+            /* เปลี่ยนเป็น 1 คอลัมน์ */
+            .amenities-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            /* amenities 2 คอลัมน์ */
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            /* ฟอร์ม 1 คอลัมน์ */
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            /* footer 2 คอลัมน์ */
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 1.5rem;
+            }
+
+            /* สถิติ 2 คอลัมน์ */
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== Navigation Bar ===== -->
+    <!-- href="#booking" = anchor link เลื่อนหน้าไปยัง section ที่มี id="booking" -->
+    <nav>
+        <div class="nav-logo">Lumi<span>ère</span></div> <!-- โลโก้ -->
+        <ul class="nav-links">
+            <li><a href="#booking">จอง</a></li>
+            <li><a href="#rooms">ห้องพัก</a></li>
+            <li><a href="#amenities">สิ่งอำนวยความสะดวก</a></li>
+            <li><a href="#reviews">รีวิว</a></li>
+        </ul>
+        <!-- onclick="openModal()" = เรียกฟังก์ชัน JS เปิดกล่อง pop-up -->
+        <button class="nav-cta" onclick="openModal()">จองเลย</button>
+    </nav>
+
+    <!-- ===== Hero Section (หน้าแรก fullscreen) ===== -->
+    <!-- height: 100vh ใน CSS = สูงเต็มหน้าจอ -->
+    <section class="hero">
+        <div class="hero-bg"></div> <!-- พื้นหลัง gradient ซ้อนทับ -->
+        <div class="orb orb-1"></div> <!-- ลูกแสงสีทองเคลื่อนไหว (บนขวา) -->
+        <div class="orb orb-2"></div> <!-- ลูกแสงสีเขียวเคลื่อนไหว (ล่างซ้าย) -->
+        <div class="hero-content"> <!-- ข้อความหลัก: label + h1 + subtitle + ปุ่ม -->
+            <p class="hero-label">ประสบการณ์หรูหราระดับโลก</p>
+            <!-- h1 = หัวข้อหลักสำคัญที่สุด (SEO), <em> = เน้นตัวเอียงสีทอง -->
+            <h1 class="hero-title">ที่พักสุด<em>พิเศษ</em><br />ใจกลางกรุงเทพฯ</h1>
+            <p class="hero-subtitle">สัมผัสความงามแห่งความหรูหราและความเป็นส่วนตัว ในโรงแรมที่ผสมผสานศิลปะ
+                ธรรมชาติ และบริการระดับแนวหน้า</p>
+            <div class="hero-actions">
+                <a href="#booking" class="btn-primary">ตรวจสอบห้องว่าง</a> <!-- ปุ่มทึบสีทอง -->
+                <a href="#rooms" class="btn-ghost">ชมห้องพัก</a> <!-- ปุ่มกรอบโปร่งใส -->
+            </div>
+        </div>
+        <div class="scroll-hint">เลื่อนดู</div> <!-- ข้อความ + เส้นเด้งกระตุ้นให้ scroll -->
+    </section>
+
+    <!-- ===== Stats Bar (แถบสถิติ) ===== -->
+    <!-- วางระหว่าง hero กับ booking เพื่อแสดงตัวเลขน่าเชื่อถือ -->
+    <div class="stats-bar">
+        <div class="stat-item"><span class="stat-number">250+</span><span class="stat-label">ห้องพัก</span></div>
+        <div class="stat-item"><span class="stat-number">5★</span><span class="stat-label">ระดับดาว</span></div>
+        <div class="stat-item"><span class="stat-number">98%</span><span class="stat-label">ความพึงพอใจ</span></div>
+        <div class="stat-item"><span class="stat-number">15+</span><span class="stat-label">ปีแห่งประสบการณ์</span></div>
+    </div>
+
+    <!-- ===== Booking Section (ฟอร์มจองห้องพัก) ===== -->
+    <!-- id="booking" = เป้าหมายของ anchor link จาก nav -->
+    <section class="booking-section" id="booking">
+        <div class="section-header">
+            <span class="section-tag">ค้นหาห้องพัก</span>
+            <h2 class="section-title">จองห้องพักของ<em>คุณ</em></h2>
+            <div class="divider"></div> <!-- เส้นสีทองตกแต่ง -->
+        </div>
+        <div class="booking-card">
+            <div class="form-grid"> <!-- grid 2 คอลัมน์ -->
+                <!-- input type="date" = ปฏิทินเลือกวันที่ (JS fill ค่า default ให้) -->
+                <div class="form-group">
+                    <label>วันเช็คอิน</label>
+                    <input type="date" id="checkin" />
+                </div>
+                <div class="form-group">
+                    <label>วันเช็คเอาต์</label>
+                    <input type="date" id="checkout" />
+                </div>
+                <!-- select-wrapper = หุ้ม <select> เพื่อแสดงลูกศร custom ด้วย CSS ::after -->
+                <div class="form-group">
+                    <label>ประเภทห้อง</label>
+                    <div class="select-wrapper">
+                        <select id="roomType">
+                            <option value="">-- เลือกประเภทห้อง --</option> <!-- value="" = ไม่ผ่าน validation -->
+                            <option>Deluxe Room</option>
+                            <option>Junior Suite</option>
+                            <option>Grand Suite</option>
+                            <option>Presidential Suite</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>จำนวนผู้เข้าพัก</label>
+                    <div class="select-wrapper">
+                        <select id="guests">
+                            <option>1 ท่าน</option>
+                            <option>2 ท่าน</option>
+                            <option>3 ท่าน</option>
+                            <option>4 ท่าน</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- type="text", type="email" = browser ช่วย validate รูปแบบให้ -->
+                <div class="form-group">
+                    <label>ชื่อ - นามสกุล</label>
+                    <input type="text" placeholder="กรุณากรอกชื่อของคุณ" id="guestName" />
+                </div>
+                <div class="form-group">
+                    <label>อีเมล</label>
+                    <input type="email" placeholder="your@email.com" id="guestEmail" />
+                </div>
+                <!-- form-submit = class ที่ใช้ CSS ยึดเต็มแถว (grid-column: 1/-1) -->
+                <div class="f
+                
+                orm-group form-submit">
+                    <!-- onclick="submitBooking()" = JS validate ก่อนเปิด modal -->
+                    <button class="btn-book" onclick="submitBooking()">✦ ยืนยันการจอง ✦</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Rooms Section (ห้องพัก) ===== -->
+    <section class="rooms-section" id="rooms">
+        <div class="section-header">
+            <span class="section-tag">ห้องพักของเรา</span>
+            <h2 class="section-title">เลือกห้องพักที่<em>เหมาะกับคุณ</em></h2>
+            <div class="divider"></div>
+        </div>
+        <div class="rooms-grid"> <!-- CSS grid 3 คอลัมน์ -->
+            <!-- room-card แรก: Deluxe Room -->
+            <div class="room-card">
+                <div class="room-img-placeholder r1"> <!-- r1 = สีพื้นหลัง class เฉพาะ -->
+                    <span class="room-room-icon">🛏</span> <!-- ไอคอนกลางภาพ -->
+                    <span class="room-tag-badge">ยอดนิยม</span> <!-- ป้ายมุมขวาบน -->
+                </div>
+                <div class="room-info">
+                    <h3 class="room-name">Deluxe Room</h3>
+                    <p class="room-desc">ห้องพักมาตรฐานหรูพร้อมวิวเมืองอันสวยงาม เนื้อที่ 45 ตร.ม.</p>
+                    <div class="room-amenities"> <!-- รายการ tag สิ่งอำนวยความสะดวก -->
+                        <span class="amenity">WiFi ฟรี</span>
+                        <span class="amenity">มินิบาร์</span>
+                        <span class="amenity">อ่างอาบน้ำ</span>
+                    </div>
+                    <div class="room-footer">
+                        <div class="room-price">
+                            <span class="price-amount">฿4,500</span>
+                            <span class="price-label">ต่อคืน</span>
+                        </div>
+                        <button class="btn-room" onclick="openModal()">จองเลย</button>
+                    </div>
+                </div>
+            </div>
+            <!-- room-card สอง: Junior Suite -->
+            <div class="room-card">
+                <div class="room-img-placeholder r2">
+                    <span class="room-room-icon">🌊</span>
+                    <span class="room-tag-badge">แนะนำ</span>
+                </div>
+                <div class="room-info">
+                    <h3 class="room-name">Junior Suite</h3>
+                    <p class="room-desc">สวีทขนาดกลางพร้อมระเบียงส่วนตัวและวิวแม่น้ำ เนื้อที่ 75 ตร.ม.</p>
+                    <div class="room-amenities">
+                        <span class="amenity">ระเบียงส่วนตัว</span>
+                        <span class="amenity">บัตเลอร์</span>
+                        <span class="amenity">Jacuzzi</span>
+                    </div>
+                    <div class="room-footer">
+                        <div class="room-price">
+                            <span class="price-amount">฿8,900</span>
+                            <span class="price-label">ต่อคืน</span>
+                        </div>
+                        <button class="btn-room" onclick="openModal()">จองเลย</button>
+                    </div>
+                </div>
+            </div>
+            <!-- room-card สาม: Presidential Suite (Exclusive) -->
+            <div class="room-card">
+                <div class="room-img-placeholder r3">
+                    <span class="room-room-icon">👑</span>
+                    <span class="room-tag-badge">Exclusive</span>
+                </div>
+                <div class="room-info">
+                    <h3 class="room-name">Presidential Suite</h3>
+                    <p class="room-desc">ห้องชุดสุดยอดหรูหรา พร้อมห้องนั่งเล่นส่วนตัวและสระว่ายน้ำ เนื้อที่ 200 ตร.ม.
+                    </p>
+                    <div class="room-amenities">
+                        <span class="amenity">Pool ส่วนตัว</span>
+                        <span class="amenity">Chef ส่วนตัว</span>
+                        <span class="amenity">ลีมูซีน</span>
+                    </div>
+                    <div class="room-footer">
+                        <div class="room-price">
+                            <span class="price-amount">฿35,000</span>
+                            <span class="price-label">ต่อคืน</span>
+                        </div>
+                        <button class="btn-room" onclick="openModal()">จองเลย</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="amenities-section" id="amenities">
+        <div class="section-header">
+            <span class="section-tag">บริการของเรา</span>
+            <h2 class="section-title">สิ่งอำนวยความ<em>สะดวก</em></h2>
+            <div class="divider"></div>
+        </div>
+        <div class="amenities-grid">
+            <div class="amenity-item">
+                <span class="amenity-icon">🏊</span>
+                <h4 class="amenity-name">Infinity Pool</h4>
+                <p class="amenity-desc">สระว่ายน้ำบนดาดฟ้าพร้อมวิว 360 องศา เปิดให้บริการตลอด 24 ชั่วโมง</p>
+            </div>
+            <div class="amenity-item">
+                <span class="amenity-icon">💆</span>
+                <h4 class="amenity-name">Lumière Spa</h4>
+                <p class="amenity-desc">สปาระดับลักชูรีพร้อมโปรแกรมบำบัดจากธรรมชาติ โดยผู้เชี่ยวชาญ</p>
+            </div>
+            <div class="amenity-item">
+                <span class="amenity-icon">🍽</span>
+                <h4 class="amenity-name">Fine Dining</h4>
+                <p class="amenity-desc">ร้านอาหาร 3 แห่ง นำเสนออาหารไทยและนานาชาติโดย Chef ระดับโลก</p>
+            </div>
+            <div class="amenity-item">
+                <span class="amenity-icon">🏋️</span>
+                <h4 class="amenity-name">Fitness &amp; Wellness</h4>
+                <p class="amenity-desc">ฟิตเนสเซ็นเตอร์ทันสมัยพร้อมอุปกรณ์ออกกำลังกายและโยคะ</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonials-section" id="reviews">
+        <div class="section-header">
+            <span class="section-tag">เสียงจากลูกค้า</span>
+            <h2 class="section-title">ความ<em>ประทับใจ</em>ของแขกผู้มีเกียรติ</h2>
+            <div class="divider"></div>
+        </div>
+        <div class="testimonials-grid">
+            <div class="testimonial-card">
+                <div class="stars">★★★★★</div>
+                <p class="testimonial-text">ประสบการณ์ที่ดีที่สุดในชีวิต ห้องพักสวยงามมาก พนักงานบริการดีเยี่ยม
+                    ทุกอย่างเกินความคาดหมาย จะกลับมาพักอีกอย่างแน่นอน</p>
+                <div class="testimonial-author">
+                    <div class="author-avatar">A</div>
+                    <div class="author-info">
+                        <div class="author-name">อภิชัย สมิทธิ์</div>
+                        <div class="author-origin">กรุงเทพฯ, ไทย</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="stars">★★★★★</div>
+                <p class="testimonial-text">The Presidential Suite was an absolute dream. Every detail was impeccable,
+                    from the private pool to the personalized butler service. Truly world-class.</p>
+                <div class="testimonial-author">
+                    <div class="author-avatar">S</div>
+                    <div class="author-info">
+                        <div class="author-name">Sarah Mitchell</div>
+                        <div class="author-origin">London, UK</div>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="stars">★★★★★</div>
+                <p class="testimonial-text">สปาที่นี่ดีมากจริงๆ ค่ะ นวดแล้วผ่อนคลายมาก อาหารเช้าก็อร่อยทุกเมนู
+                    ห้องพักสะอาดและมีกลิ่นหอม บรรยากาศดีมากๆ</p>
+                <div class="testimonial-author">
+                    <div class="author-avatar">พ</div>
+                    <div class="author-info">
+                        <div class="author-name">พิมพ์ชนก วงศ์สกุล</div>
+                        <div class="author-origin">เชียงใหม่, ไทย</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <div class="brand-name">Lumière</div>
+                <p>โรงแรมหรูระดับ 5 ดาวใจกลางกรุงเทพฯ ที่ผสมผสานความงดงามของศิลปะ วัฒนธรรม และบริการระดับสูงสุด</p>
+            </div>
+            <div class="footer-col">
+                <h4>การจอง</h4>
+                <ul>
+                    <li><a href="#">จองห้องพัก</a></li>
+                    <li><a href="#">แพ็กเกจพิเศษ</a></li>
+                    <li><a href="#">Honeymoon Package</a></li>
+                    <li><a href="#">งานสัมมนา</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>บริการ</h4>
+                <ul>
+                    <li><a href="#">สปา &amp; เวลเนส</a></li>
+                    <li><a href="#">ร้านอาหาร</a></li>
+                    <li><a href="#">ฟิตเนส</a></li>
+                    <li><a href="#">Rooftop Bar</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>ติดต่อ</h4>
+                <ul>
+                    <li><a href="#">📍 สุขุมวิท 55, กรุงเทพฯ</a></li>
+                    <li><a href="#">📞 +66 2 000 0000</a></li>
+                    <li><a href="#">✉ hello@lumiere.th</a></li>
+                    <li><a href="#">Instagram</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2025 Lumière Hotel. All rights reserved.</span>
+            <span>นโยบายความเป็นส่วนตัว · เงื่อนไขการใช้งาน</span>
+        </div>
+    </footer>
+
+    <!-- ===== Modal Overlay (กล่อง Pop-up จอง) ===== -->
+    <!-- onclick="closeModal(event)" = ถ้าคลิก overlay ด้านนอก modal จะปิด -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal" id="modal">
+            <!-- ปุ่มกากบาทปิด modal -->
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <!-- id="modalContent" = JS จะ replace innerHTML นี้ด้วย success state หลังจองสำเร็จ -->
+            <div id="modalContent">
+                <h2>จอง<em>ห้องพัก</em></h2>
+                <p>กรอกข้อมูลเพื่อยืนยันการจอง เราจะส่งรายละเอียดไปยังอีเมลของคุณ</p>
+                <div style="display:flex;flex-direction:column;gap:1rem;">
+                    <div class="form-group">
+                        <label>ชื่อ - นามสกุล</label>
+                        <input type="text" placeholder="กรุณากรอกชื่อของคุณ" id="modalName" />
+                    </div>
+                    <div class="form-group">
+                        <label>อีเมล</label>
+                        <input type="email" placeholder="your@email.com" id="modalEmail" />
+                    </div>
+                    <div class="form-group">
+                        <label>เบอร์โทรศัพท์</label>
+                        <input type="tel" placeholder="0xx-xxx-xxxx" id="modalPhone" />
+                    </div>
+                    <button class="btn-book" onclick="confirmBooking()">✦ ยืนยันการจอง ✦</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        // ดึงวันที่ปัจจุบัน
+        const today = new Date();
+
+        // สร้างวันพรุ่งนี้จากวันนี้
+        const tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+
+        // สร้างมะรืนนี้จากวันนี้
+        const dayAfter = new Date(today);
+        dayAfter.setDate(dayAfter.getDate() + 2);
+
+        // แปลง Date object เป็น string รูปแบบ "YYYY-MM-DD" (อิงจาก Local Time)
+        function formatDate(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // ใส่ค่าวันที่ default ลงใน input
+        document.getElementById('checkin').value = formatDate(tomorrow);
+        document.getElementById('checkout').value = formatDate(dayAfter);
+
+
+        // ฟังก์ชันเปิด Modal
+        function openModal() {
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+
+        // ฟังก์ชันปิด Modal
+        function closeModal(event) {
+            const overlay = document.getElementById('modalOverlay');
+
+            // ปิดได้ 2 กรณี คือ เรียกตรงๆ หรือ คลิก overlay ด้านนอก
+            if (!event || event.target === overlay) {
+                overlay.classList.remove('active');
+
+                // รอ 300ms ให้ animation ปิดเสร็จก่อน แล้วค่อย reset เนื้อหาใน modal
+                setTimeout(() => {
+                    document.getElementById('modalContent').innerHTML = `
+          <h2>จอง<em>ห้องพัก</em></h2>
+          <p>กรอกข้อมูลเพื่อยืนยันการจอง เราจะส่งรายละเอียดไปยังอีเมลของคุณ</p>
+          <div style="display:flex;flex-direction:column;gap:1rem;">
+            <div class="form-group">
+              <label>ชื่อ - นามสกุล</label>
+              <input type="text" placeholder="กรุณากรอกชื่อของคุณ" id="modalName"/>
+            </div>
+            <div class="form-group">
+              <label>อีเมล</label>
+              <input type="email" placeholder="your@email.com" id="modalEmail"/>
+            </div>
+            <div class="form-group">
+              <label>เบอร์โทรศัพท์</label>
+              <input type="tel" placeholder="0xx-xxx-xxxx" id="modalPhone"/>
+            </div>
+            <button class="btn-book" onclick="confirmBooking()">✦ ยืนยันการจอง ✦</button>
+          </div>
+        `;
+                }, 300);
+            }
+            // ถ้าคลิกอยู่ภายใน modal ไม่ปิด
+        }
+
+
+        // ฟังก์ชัน validate และส่งข้อมูลจากฟอร์มหลัก
+        function submitBooking() {
+            const name = document.getElementById('guestName').value;
+            const email = document.getElementById('guestEmail').value;
+            const room = document.getElementById('roomType').value;
+
+            // ตรวจสอบว่ากรอกครบทุกช่อง
+            if (!name || !email || !room) {
+                alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+                return; // หยุดทำงาน ไม่เปิด modal
+            }
+
+            // เปิด modal
+            openModal();
+
+            // ส่งข้อมูลที่กรอกจากฟอร์มหลักไปใส่ใน modal อัตโนมัติ
+            document.getElementById('modalName').value = name;
+            document.getElementById('modalEmail').value = email;
+        }
+
+
+        // ฟังก์ชันยืนยันการจองใน Modal และแสดง success state
+        function confirmBooking() {
+            const name = document.getElementById('modalName') ? document.getElementById('modalName').value : '';
+            const email = document.getElementById('modalEmail') ? document.getElementById('modalEmail').value : '';
+
+            // ตรวจสอบว่ากรอกชื่อและอีเมล
+            if (!name || !email) {
+                alert('กรุณากรอกชื่อและอีเมล');
+                return;
+            }
+
+            // แทนที่เนื้อหาใน modal ด้วย success message
+            document.getElementById('modalContent').innerHTML =
+                '<div class="modal-success">' +
+                '<span class="success-icon">✦</span>' +
+                '<h3>การจองสำเร็จแล้ว!</h3>' +
+                '<p>ขอบคุณ ' + name + ' ที่เลือก Lumière Hotel<br/>' +
+                'เราจะส่งรายละเอียดการจองไปยัง ' + email + '<br/>' +
+                'ภายใน 24 ชั่วโมง</p>' +
+                '<button class="btn-primary" onclick="closeModal()" style="margin-top:1rem;">ปิดหน้าต่าง</button>' +
+                '</div>';
+        }
+
+    </script>
+
+</body>
+
+</html>
